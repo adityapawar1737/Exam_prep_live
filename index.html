@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stark Protocol — SSC JE Civil Prep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --gold:#f4b400;
+    --gold-soft:#ffd351;
+    --gold-deep:#b9860b;
+    --red:#e01a22;
+    --red-deep:#7a0f14;
+    --eye:#eafcff;
+    --bg:#150406;
+    --panel:rgba(46,13,12,0.74);
+    --panel-solid:#210809;
+    --border:rgba(244,180,0,0.24);
+    --text:#f6e9d8;
+    --muted:#c39a86;
+    --green:#4fd08a;
+    --blue:#5aa9ff;
+    --purple:#c58cff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Rajdhani',sans-serif;color:var(--text);min-height:100vh;overflow-x:hidden;
+    background:
+      linear-gradient(135deg, rgba(244,180,0,0.12) 0%, transparent 34%),
+      radial-gradient(circle at 84% 6%, rgba(224,26,34,0.18), transparent 48%),
+      linear-gradient(160deg,#2a0b09 0%,#1a0607 52%,#100303 100%);
+    background-attachment:fixed;
+  }
+  h1,h2,h3,.display{font-family:'Orbitron',sans-serif;letter-spacing:1px}
+  canvas#hud{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.8}
+  .watermark{position:fixed;right:-40px;bottom:-30px;width:min(48vw,560px);z-index:0;pointer-events:none;opacity:.06}
+  .diag{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;
+    background:linear-gradient(115deg, transparent 0 62%, rgba(224,26,34,0.10) 62% 68%, transparent 68%),
+               linear-gradient(115deg, transparent 0 70%, rgba(244,180,0,0.08) 70% 74%, transparent 74%)}
+
+  .wrap{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:26px 20px 130px}
+
+  header.top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:8px}
+  .logo{width:58px;height:58px;flex:0 0 auto;filter:drop-shadow(0 0 12px rgba(244,180,0,.5))}
+  .brand h1{font-size:34px;line-height:1;color:var(--gold);text-shadow:0 2px 16px rgba(244,180,0,.35);font-weight:900}
+  .brand p{color:var(--muted);font-weight:500;letter-spacing:3px;text-transform:uppercase;font-size:11px;margin-top:4px}
+
+  .quote{margin:14px 0 22px;padding:12px 18px;border-left:3px solid var(--gold);
+    background:linear-gradient(90deg, rgba(244,180,0,.08), transparent);
+    font-style:italic;color:#f2e2cd;font-weight:400}
+
+  nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+  .tab{cursor:pointer;padding:10px 18px;border:1px solid var(--border);border-radius:8px;
+    background:var(--panel);color:var(--muted);font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+    font-size:12px;transition:.2s;backdrop-filter:blur(6px);font-family:'Orbitron'}
+  .tab:hover{color:var(--gold);border-color:var(--gold-deep);transform:translateY(-2px)}
+  .tab.active{color:#2a0b09;background:var(--gold);border-color:var(--gold);box-shadow:0 0 22px rgba(244,180,0,.4)}
+
+  section.view{display:none;animation:fade .35s ease}
+  section.view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .grid{display:grid;gap:16px}
+  .cards-4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:900px){.cards-4{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.cards-4{grid-template-columns:1fr}}
+
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;
+    backdrop-filter:blur(8px);transition:.25s;position:relative}
+  .card::before{content:"";position:absolute;top:8px;left:8px;width:14px;height:14px;
+    border-top:2px solid var(--gold-deep);border-left:2px solid var(--gold-deep);opacity:.55}
+  .card::after{content:"";position:absolute;bottom:8px;right:8px;width:14px;height:14px;
+    border-bottom:2px solid var(--gold-deep);border-right:2px solid var(--gold-deep);opacity:.55}
+  .card:hover{border-color:var(--gold-deep);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .stat .num{font-family:'Orbitron';font-weight:900;font-size:40px;color:var(--gold);line-height:1}
+  .stat .lbl{color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-size:11px;margin-top:6px}
+  .stat .sub{color:#e2c6a6;font-size:13px;margin-top:6px;font-weight:400}
+
+  .hero{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:center}
+  @media(max-width:760px){.hero{grid-template-columns:1fr}}
+  .ring-wrap{display:flex;align-items:center;justify-content:center}
+  .ring{position:relative;width:200px;height:200px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .center .pct{font-family:'Orbitron';font-weight:900;font-size:44px;color:var(--gold);line-height:1}
+  .ring .center .cl{color:var(--muted);font-size:11px;letter-spacing:3px;text-transform:uppercase}
+
+  .rank-badge{display:inline-block;padding:6px 16px;border-radius:6px;border:1px solid var(--gold);
+    color:var(--gold);font-family:'Orbitron';font-weight:700;font-size:18px;letter-spacing:2px;
+    background:rgba(244,180,0,.09);box-shadow:0 0 20px rgba(244,180,0,.2)}
+  .rank-desc{color:var(--muted);font-weight:400;margin-top:10px;line-height:1.5}
+  .progressbar{height:10px;background:#2a0d0c;border-radius:6px;overflow:hidden;margin-top:14px;border:1px solid var(--border)}
+  .progressbar > span{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:6px;transition:width .6s;box-shadow:0 0 12px rgba(244,180,0,.5)}
+
+  .today-card h3{color:var(--gold);font-size:22px;font-weight:700}
+  .chip{display:inline-block;font-size:11px;padding:3px 10px;border-radius:4px;font-weight:600;
+    letter-spacing:1px;text-transform:uppercase;margin-right:6px;font-family:'Orbitron'}
+  .p1{background:rgba(79,208,138,.15);color:var(--green);border:1px solid rgba(79,208,138,.4)}
+  .p2{background:rgba(90,169,255,.15);color:var(--blue);border:1px solid rgba(90,169,255,.4)}
+  .p3{background:rgba(197,140,255,.15);color:var(--purple);border:1px solid rgba(197,140,255,.4)}
+  .p4{background:rgba(224,26,34,.16);color:#ff6a70;border:1px solid rgba(224,26,34,.45)}
+
+  .subtopics{list-style:none;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .subtopics li{font-size:12.5px;font-weight:400;color:#eeddc7;background:#26100e;border:1px solid #3c1a14;
+    padding:6px 10px;border-radius:6px}
+
+  .sectionhead{display:flex;align-items:center;justify-content:space-between;margin:6px 0 16px;flex-wrap:wrap;gap:10px}
+  .sectionhead h2{font-size:26px;color:var(--gold);font-weight:700}
+  select,input[type=number],input[type=text],input[type=date],textarea{background:#26100e;border:1px solid var(--border);
+    color:var(--text);padding:8px 12px;border-radius:6px;font-family:'Rajdhani';font-size:14px;font-weight:600}
+  select:focus,input:focus,textarea:focus{outline:1px solid var(--gold-deep)}
+  input[type=date]{color-scheme:dark}
+
+  .day{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+  .day.today{border-color:var(--gold);box-shadow:0 0 22px rgba(244,180,0,.2)}
+  .day.weekend{background:linear-gradient(90deg, rgba(224,26,34,.08), var(--panel))}
+  .day .dhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  .day .ddate{font-family:'Orbitron';font-weight:700;font-size:18px;color:#fff;letter-spacing:1px}
+  .day .dsub{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px}
+  .tasks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+  .task{cursor:pointer;user-select:none;font-size:12px;font-weight:600;letter-spacing:.5px;
+    padding:7px 12px;border-radius:6px;border:1px solid #43201a;color:var(--muted);background:#26100e;transition:.15s}
+  .task:hover{border-color:var(--gold-deep)}
+  .task.on{background:var(--gold);color:#2a0b09;border-color:var(--gold);box-shadow:0 0 12px rgba(244,180,0,.4)}
+  .pyqbox{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .pyqbox input{width:64px;padding:5px 8px}
+  .daytype-sel{margin-left:auto}
+  .miniprog{height:6px;background:#2a0d0c;border-radius:4px;margin-top:10px;overflow:hidden}
+  .miniprog>span{display:block;height:100%;background:var(--gold);transition:width .3s;box-shadow:0 0 8px rgba(244,180,0,.6)}
+
+  .week-row{background:var(--panel);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden}
+  .week-head{display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer}
+  .week-head:hover{background:rgba(244,180,0,.05)}
+  .wnum{font-family:'Orbitron';font-weight:900;font-size:24px;color:var(--gold);min-width:70px}
+  .wtopic{flex:1;font-weight:600;font-size:16px}
+  .week-body{padding:0 16px 16px 100px;display:none}
+  .week-body.open{display:block}
+  .kv{color:var(--muted);font-size:13px;margin:4px 0;font-weight:400}
+  .kv b{color:#eeddc7;font-weight:700}
+
+  .subj{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--border);
+    border-radius:10px;padding:14px 16px;margin-bottom:10px}
+  .subj .idx{font-family:'Orbitron';font-weight:900;font-size:22px;color:var(--gold);min-width:40px}
+  .subj .body{flex:1}
+  .subj .name{font-weight:700;font-size:16px;color:#fff}
+  .subj .topics{color:#e2c6a6;font-weight:400;font-size:13px;margin-top:4px;line-height:1.5}
+
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}
+  th,td{padding:10px 8px;text-align:center;border-bottom:1px solid #3a1712}
+  th{color:var(--gold);text-transform:uppercase;letter-spacing:1px;font-size:11px;font-family:'Orbitron'}
+  td.weak{text-align:left;color:#e2c6a6;font-weight:400}
+  .btn{cursor:pointer;background:var(--gold);color:#2a0b09;border:none;padding:9px 18px;border-radius:6px;
+    font-family:'Orbitron';font-weight:700;letter-spacing:1px;text-transform:uppercase;font-size:12px;transition:.2s}
+  .btn:hover{box-shadow:0 0 18px rgba(244,180,0,.5);transform:translateY(-1px)}
+  .btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold-deep)}
+  .mockform{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:14px}
+  .mockform .full{grid-column:1/-1}
+  @media(max-width:760px){.mockform{grid-template-columns:repeat(2,1fr)}}
+  label.fld{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+
+  /* Journal */
+  textarea{width:100%;resize:vertical;line-height:1.5}
+  .stars{display:inline-flex;gap:4px;cursor:pointer;vertical-align:middle}
+  .stars span{font-size:24px;color:#5a2a20;transition:.12s}
+  .stars span.on{color:var(--gold);text-shadow:0 0 10px rgba(244,180,0,.5)}
+  .jentry{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+  .jentry .jd{font-family:'Orbitron';color:var(--gold);font-size:14px;letter-spacing:1px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .jentry .jstars{color:var(--gold);font-size:15px;letter-spacing:2px}
+  .jentry .jtxt{margin-top:8px;color:#eeddc7;white-space:pre-wrap;line-height:1.6}
+  .jentry .jdel{color:#ff6a70;cursor:pointer;font-size:11px;text-decoration:underline}
+
+  .footer{text-align:center;color:var(--muted);font-size:12px;margin-top:30px;font-weight:400}
+  .reset{color:#ff6a70;cursor:pointer;text-decoration:underline;font-size:12px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);
+    background:var(--gold);color:#2a0b09;padding:12px 22px;border-radius:8px;font-weight:700;z-index:80;
+    opacity:0;transition:.3s;letter-spacing:1px;font-family:'Orbitron'}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  #ringfg{transition:stroke-dashoffset 1.5s cubic-bezier(.2,.85,.2,1)}
+
+  /* ===== INTRO: MASK BOOT ===== */
+  #intro{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 44%, #2c0b09 0%, #0c0203 66%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
+    animation:introOut .9s ease 2.9s forwards}
+  .reactor-boot{position:relative;width:180px;height:180px;animation:bootScale 1.5s cubic-bezier(.2,.85,.2,1)}
+  @keyframes bootScale{0%{transform:scale(.35);opacity:0}60%{opacity:1}100%{transform:scale(1);opacity:1}}
+  .r-ring{position:absolute;border-radius:50%}
+  .r1{inset:0;border:3px dashed rgba(244,180,0,.55);animation:spin 7s linear infinite}
+  .r2{inset:24px;border:2px solid rgba(244,180,0,.30);animation:spin 4.5s linear infinite reverse}
+  .r3{inset:40px;border:1px solid rgba(255,211,81,.5);animation:spin 3s linear infinite}
+  .r-core{position:absolute;inset:58px;border-radius:50%;
+    background:radial-gradient(circle,#fffbe9 0%,#ffe28a 32%,#f4b400 62%,#b9860b 100%);
+    box-shadow:0 0 38px #f4b400,0 0 80px rgba(244,180,0,.55),inset 0 0 22px rgba(255,255,255,.6);
+    animation:corePulse 1.5s ease-in-out infinite}
+  .r-core::after{content:"";position:absolute;inset:15px;clip-path:polygon(50% 6%,93% 88%,7% 88%);
+    background:rgba(255,255,255,.35);filter:blur(1px)}
+  @keyframes corePulse{0%,100%{box-shadow:0 0 34px #f4b400,0 0 70px rgba(244,180,0,.5),inset 0 0 22px rgba(255,255,255,.6)}
+    50%{box-shadow:0 0 52px #f4b400,0 0 104px rgba(244,180,0,.78),inset 0 0 26px rgba(255,255,255,.75)}}
+  #intro .boot{margin-top:30px;font-family:'Orbitron';font-weight:700;color:var(--gold);letter-spacing:6px;
+    font-size:15px;opacity:0;animation:tagIn .7s ease 1.2s forwards;text-shadow:0 0 14px rgba(244,180,0,.5)}
+  #intro .boot2{margin-top:8px;font-family:'Rajdhani';color:var(--muted);letter-spacing:4px;font-size:12px;
+    opacity:0;animation:tagIn .7s ease 1.8s forwards}
+  @keyframes tagIn{to{opacity:.95}}
+  @keyframes introOut{to{opacity:0;visibility:hidden;pointer-events:none}}
+  #intro.done{display:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ===== POWER STREAK PILL ===== */
+  .streak-pill{margin-left:auto;display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:8px;
+    border:1px solid var(--border);background:var(--panel);backdrop-filter:blur(6px);transition:.3s}
+  .streak-pill.hot{border-color:var(--gold);box-shadow:0 0 22px rgba(244,180,0,.35)}
+  .streak-pill.pop{animation:pillPop .5s ease}
+  @keyframes pillPop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+  .streak-pill .snum{font-family:'Orbitron';font-weight:900;font-size:26px;line-height:1;color:var(--gold)}
+  .streak-pill .slbl{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);line-height:1.1}
+  .reactor{width:22px;height:22px;border-radius:50%;position:relative;flex:0 0 auto;
+    background:radial-gradient(circle,#fff3cf,#f4b400 55%,#b9860b);
+    box-shadow:0 0 12px rgba(244,180,0,.8);animation:reactorPulse 1.2s ease-in-out infinite}
+  .reactor::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px dashed rgba(244,180,0,.5);animation:spin 4s linear infinite}
+  .reactor.cold{background:#40201c;box-shadow:none;animation:none}
+  .reactor.cold::after{border-color:#4a231d;animation:none}
+  @keyframes reactorPulse{0%,100%{box-shadow:0 0 10px rgba(244,180,0,.7);transform:scale(1)}50%{box-shadow:0 0 20px rgba(244,180,0,.9);transform:scale(1.09)}}
+  @media(max-width:640px){.streak-pill{margin-left:0}}
+
+  /* ===== J.A.R.V.I.S. CONSOLE ===== */
+  .jarvis-fab{position:fixed;bottom:22px;right:22px;z-index:90;width:66px;height:66px;border-radius:50%;cursor:pointer;
+    background:radial-gradient(circle,#fff3cf,#f4b400 55%,#b9860b);box-shadow:0 0 26px rgba(244,180,0,.6);
+    display:flex;align-items:center;justify-content:center;border:none;animation:reactorPulse 2.4s ease-in-out infinite}
+  .jarvis-fab::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px dashed rgba(244,180,0,.6);animation:spin 7s linear infinite}
+  .jarvis-fab b{font-family:'Orbitron';font-weight:900;color:#2a0b09;font-size:13px;letter-spacing:1px}
+  .jarvis-panel{position:fixed;bottom:100px;right:22px;z-index:90;width:390px;max-width:calc(100vw - 36px);
+    height:540px;max-height:calc(100vh - 150px);background:rgba(20,5,6,0.97);border:1px solid var(--gold-deep);
+    border-radius:14px;backdrop-filter:blur(14px);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 30px rgba(244,180,0,.15);
+    display:none;flex-direction:column;overflow:hidden}
+  .jarvis-panel.open{display:flex;animation:fade .3s ease}
+  .jarvis-head{padding:13px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;
+    background:linear-gradient(90deg,rgba(244,180,0,.1),transparent)}
+  .jarvis-head .dot{width:26px;height:26px;border-radius:50%;flex:0 0 auto;
+    background:radial-gradient(circle,#fff3cf,#f4b400 60%,#b9860b);box-shadow:0 0 12px rgba(244,180,0,.8);animation:reactorPulse 1.6s ease-in-out infinite}
+  .jarvis-head h4{font-family:'Orbitron';color:var(--gold);font-size:15px;letter-spacing:2px;line-height:1}
+  .jarvis-head .st{font-size:9px;color:var(--green);letter-spacing:2px;text-transform:uppercase;margin-top:3px}
+  .jarvis-head .x{cursor:pointer;color:var(--muted);font-size:22px;line-height:1}
+  .jarvis-head .x:hover{color:var(--gold)}
+  .jarvis-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .jarvis-log::-webkit-scrollbar{width:6px}
+  .jarvis-log::-webkit-scrollbar-thumb{background:var(--gold-deep);border-radius:3px}
+  .msg{max-width:88%;padding:9px 13px;border-radius:10px;font-size:14px;line-height:1.55;font-weight:400;white-space:pre-wrap}
+  .msg.j{align-self:flex-start;background:rgba(244,180,0,0.1);border:1px solid var(--border);color:#f6e9d8;border-top-left-radius:2px}
+  .msg.u{align-self:flex-end;background:var(--gold);color:#2a0b09;font-weight:600;border-top-right-radius:2px}
+  .jarvis-chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 14px 8px}
+  .jchip{cursor:pointer;font-size:11px;padding:5px 11px;border:1px solid var(--border);border-radius:20px;
+    color:var(--muted);background:rgba(244,180,0,0.05);transition:.15s;font-weight:600}
+  .jchip:hover{color:var(--gold);border-color:var(--gold-deep)}
+  .jarvis-input{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--border)}
+  .jarvis-input input{flex:1}
+  .vtog{cursor:pointer;font-size:10px;font-family:'Orbitron';font-weight:700;letter-spacing:1px;color:var(--muted);
+    border:1px solid var(--border);padding:5px 9px;border-radius:6px;transition:.15s}
+  .vtog:hover{color:var(--gold)}
+  .vtog.on{color:var(--gold);border-color:var(--gold-deep);box-shadow:0 0 12px rgba(244,180,0,.3)}
+  .jarvis-fab .badge{position:absolute;top:-1px;right:-1px;width:16px;height:16px;border-radius:50%;
+    background:var(--red);border:2px solid var(--bg);display:none}
+  .jarvis-fab.alert .badge{display:block;animation:reactorPulse 1s ease-in-out infinite}
+  .jarvis-nudge{position:fixed;bottom:100px;right:22px;z-index:89;width:300px;max-width:calc(100vw - 36px);
+    background:rgba(20,5,6,0.98);border:1px solid var(--gold-deep);border-radius:12px;padding:12px 30px 12px 14px;
+    color:#f6e9d8;font-size:13px;line-height:1.5;cursor:pointer;
+    box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 24px rgba(244,180,0,.15);display:none}
+  .jarvis-nudge.show{display:block;animation:fade .3s ease}
+  .jarvis-nudge .nh{font-family:'Orbitron';color:var(--gold);font-size:10px;letter-spacing:2px;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .jarvis-nudge .nh .dot{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#fff3cf,#f4b400 60%,#b9860b);box-shadow:0 0 8px rgba(244,180,0,.8)}
+  .jarvis-nudge .nx{position:absolute;top:7px;right:11px;color:var(--muted);font-size:16px;line-height:1}
+  .jarvis-nudge .nx:hover{color:var(--gold)}
+</style>
+</head>
+<body>
+<div id="intro">
+  <div class="reactor-boot">
+    <div class="r-ring r1"></div>
+    <div class="r-ring r2"></div>
+    <div class="r-ring r3"></div>
+    <div class="r-core"></div>
+  </div>
+  <div class="boot">STARK PROTOCOL</div>
+  <div class="boot2">J.A.R.V.I.S. ONLINE &mdash; INITIALIZING</div>
+</div>
+<canvas id="hud"></canvas>
+<div class="diag"></div>
+
+<div class="wrap">
+  <header class="top">
+    <svg class="logo" viewBox="0 0 100 100" fill="none" stroke="#f4b400" stroke-width="4">
+      <circle cx="50" cy="50" r="30" fill="rgba(244,180,0,0.12)"/>
+      <circle cx="50" cy="50" r="13" fill="#f4b400"/>
+      <circle cx="50" cy="50" r="42" stroke-dasharray="5 8"/>
+    </svg>
+    <div class="brand">
+      <h1>STARK PROTOCOL</h1>
+      <p>SSC JE Civil &mdash; Road to AIR 1</p>
+    </div>
+    <div class="streak-pill" id="streakPill">
+      <div class="reactor cold"></div>
+      <div><div class="snum" id="hStreak">0</div><div class="slbl">Power Streak</div></div>
+    </div>
+  </header>
+
+  <div class="quote" id="quote"></div>
+
+  <nav class="tabs">
+    <div class="tab active" data-view="dash">Arc Reactor</div>
+    <div class="tab" data-view="daily">Daily Ops</div>
+    <div class="tab" data-view="journal">Journal</div>
+    <div class="tab" data-view="timeline">Suit Blueprints</div>
+    <div class="tab" data-view="syllabus">Schematics</div>
+    <div class="tab" data-view="mocks">Combat Sim</div>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <section class="view active" id="dash">
+    <div class="card hero" style="margin-bottom:16px">
+      <div class="ring-wrap">
+        <div class="ring">
+          <svg width="200" height="200">
+            <circle cx="100" cy="100" r="88" stroke="#2a0d0c" stroke-width="16" fill="none"/>
+            <circle id="ringfg" cx="100" cy="100" r="88" stroke="#f4b400" stroke-width="16" fill="none"
+              stroke-linecap="round" stroke-dasharray="552.9" stroke-dashoffset="552.9"/>
+          </svg>
+          <div class="center"><div class="pct" id="ringpct">0%</div><div class="cl">Power</div></div>
+        </div>
+      </div>
+      <div>
+        <span class="rank-badge" id="rankBadge">MARK I</span>
+        <div class="rank-desc" id="rankDesc"></div>
+        <div class="progressbar"><span id="rankBar" style="width:0%"></span></div>
+      </div>
+    </div>
+
+    <div class="grid cards-4" style="margin-bottom:16px">
+      <div class="card stat"><div class="num" id="sDays">0</div><div class="lbl">Ops Completed</div><div class="sub" id="sDaysSub">of 168</div></div>
+      <div class="card stat"><div class="num" id="sStreak">0</div><div class="lbl">Power Streak</div><div class="sub">consecutive days</div></div>
+      <div class="card stat"><div class="num" id="sPyq">0</div><div class="lbl">PYQs Neutralized</div><div class="sub">total solved</div></div>
+      <div class="card stat"><div class="num" id="sAcc">--</div><div class="lbl">Sim Accuracy</div><div class="sub" id="sMock">0 sims</div></div>
+    </div>
+
+    <div class="card today-card" id="todayCard"></div>
+  </section>
+
+  <!-- DAILY -->
+  <section class="view" id="daily">
+    <div class="sectionhead">
+      <h2>Daily Operations Log</h2>
+      <div><label style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-right:6px">Week</label><select id="weekSel"></select></div>
+    </div>
+    <div id="dayList"></div>
+  </section>
+
+  <!-- JOURNAL -->
+  <section class="view" id="journal">
+    <div class="sectionhead">
+      <h2>Field Journal</h2>
+      <div><label style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-right:6px">Date</label><input type="date" id="jDate"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+        <span style="color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-size:12px">How was today?</span>
+        <div class="stars" id="jStars"><span data-r="1">&#9733;</span><span data-r="2">&#9733;</span><span data-r="3">&#9733;</span><span data-r="4">&#9733;</span><span data-r="5">&#9733;</span></div>
+      </div>
+      <textarea id="jText" rows="7" placeholder="End-of-day debrief, sir...&#10;&#10;- What did you conquer today?&#10;- What was tough / what mistakes to fix?&#10;- One win you're proud of&#10;- Plan for tomorrow"></textarea>
+      <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+        <button class="btn" id="jSave">Save Entry</button>
+        <span id="jSaved" style="color:var(--green);font-size:12px;opacity:0;transition:.3s">Saved &#10003;</span>
+      </div>
+    </div>
+    <h3 style="color:var(--gold);margin:22px 0 12px;font-size:18px">Past Entries</h3>
+    <div id="journalList"></div>
+  </section>
+
+  <!-- TIMELINE -->
+  <section class="view" id="timeline">
+    <div class="sectionhead"><h2>Suit Blueprints &mdash; 24 Weeks</h2></div>
+    <div id="weekList"></div>
+  </section>
+
+  <!-- SYLLABUS -->
+  <section class="view" id="syllabus">
+    <div class="sectionhead"><h2>Schematics &mdash; Full Database</h2><div class="sub" style="color:var(--muted)">Tick status as you clear each system</div></div>
+    <div id="subjList"></div>
+  </section>
+
+  <!-- MOCKS -->
+  <section class="view" id="mocks">
+    <div class="sectionhead"><h2>Combat Simulation Log</h2></div>
+    <div class="card">
+      <div class="mockform">
+        <label class="fld">Date<input type="text" id="mDate" placeholder="dd-mmm"></label>
+        <label class="fld">Paper<select id="mPaper"><option>Paper 1</option><option>Paper 2</option><option>Sectional</option><option>PYQ Set</option></select></label>
+        <label class="fld">Total Q<input type="number" id="mTotal" min="0"></label>
+        <label class="fld">Attempted<input type="number" id="mAtt" min="0"></label>
+        <label class="fld">Correct<input type="number" id="mCorr" min="0"></label>
+        <label class="fld">Wrong<input type="number" id="mWrong" min="0"></label>
+        <label class="fld full">Weak Areas / Mistakes<input type="text" id="mWeak" placeholder="e.g. Surveying levelling, negative marking in reasoning"></label>
+      </div>
+      <div style="margin-top:12px"><button class="btn" id="addMock">Run Simulation</button></div>
+    </div>
+    <div class="card" style="margin-top:16px;overflow-x:auto">
+      <table id="mockTable">
+        <thead><tr><th>Date</th><th>Paper</th><th>Total</th><th>Att</th><th>Correct</th><th>Wrong</th><th>Score</th><th>Acc %</th><th>Weak Areas</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="footer">
+    <div style="margin-bottom:10px">
+      <button class="btn ghost" id="exportBtn" style="padding:7px 14px;font-size:11px">&#8681; Export Backup</button>
+      <button class="btn ghost" id="importBtn" style="padding:7px 14px;font-size:11px">&#8679; Import Backup</button>
+      <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+    </div>
+    Data saved locally in this browser. &nbsp;|&nbsp; <span class="reset" id="resetBtn">Reset all progress</span><br>
+    "If you're nothing without the suit, then you shouldn't have it." &mdash; Suit up and study, Mr. Stark.
+  </div>
+</div>
+
+<div class="jarvis-nudge" id="jarvisNudge"><div class="nx" id="nudgeClose">&times;</div><div class="nh"><span class="dot"></span>J.A.R.V.I.S.</div><div id="nudgeText"></div></div>
+<button class="jarvis-fab" id="jarvisFab" title="Talk to J.A.R.V.I.S."><b>J</b><span class="badge"></span></button>
+<div class="jarvis-panel" id="jarvisPanel">
+  <div class="jarvis-head">
+    <div class="dot"></div>
+    <div><h4>J.A.R.V.I.S.</h4><div class="st">Online &bull; At your service</div></div>
+    <div class="vtog" id="jarvisVoice" title="Toggle voice" style="margin-left:auto">VOICE OFF</div>
+    <div class="x" id="jarvisClose">&times;</div>
+  </div>
+  <div class="jarvis-log" id="jarvisLog"></div>
+  <div class="jarvis-chips">
+    <span class="jchip" data-q="status">Status report</span>
+    <span class="jchip" data-q="today">Today's briefing</span>
+    <span class="jchip" data-q="streak">My streak</span>
+    <span class="jchip" data-q="mark lecture done">Log lecture</span>
+    <span class="jchip" data-q="journal">Journal</span>
+    <span class="jchip" data-q="motivate me">Motivate me</span>
+  </div>
+  <div class="jarvis-input">
+    <input type="text" id="jarvisInput" placeholder="Ask J.A.R.V.I.S. anything..." autocomplete="off">
+    <button class="btn" id="jarvisSend">Send</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ DATA ============ */
+const START_DATE = new Date(2026,6,12);
+const TOTAL_DAYS = 168;
+
+const WEEKS = [
+ [1,1,"Building Materials","Analogy, Series","History","Stones & properties;Bricks (types, tests, IS classification);Cement (types, tests, grades);Lime;Timber (seasoning, defects);Mortar;Paints & varnishes;Tiles;Glass;Plastics;Bitumen & tar"],
+ [2,1,"Building Construction + BM PYQ","Coding-Decoding","History","Foundations;Brick masonry & bonds;Stone masonry;Cavity/partition walls;Floors & flooring;Roofs & coverings;Doors & windows;Stairs;Plastering & pointing;Damp proofing;Formwork;Scaffolding"],
+ [3,1,"Surveying (Part 1)","Classification, Blood Relations","Polity","Principles & classification;Chain & tape surveying;Compass surveying (bearings);Leveling (types, benchmarks);Reduction of levels (HI & Rise-Fall);Intro to contouring"],
+ [4,1,"Surveying (Part 2) + REVISION W1-3","Direction, Order-Ranking","Polity","Theodolite & traversing;Tacheometry;Curves (simple, compound, transition);Contouring & uses;Plane table surveying;Errors & adjustments;Modern instruments (EDM, Total Station, GPS)"],
+ [5,1,"Estimating, Costing & Valuation","Syllogism","Geography","Units of measurement;Estimation methods (centre-line, long-short wall);Types of estimates;Rate analysis;Specifications;Bar bending schedule;Valuation;Depreciation"],
+ [6,1,"Strength of Materials (Part 1)","Non-verbal (mirror/paper)","Science - Physics","Simple stress & strain;Elastic constants;Stress-strain diagram;Poisson's ratio;Principal stresses & Mohr's circle;SFD & BMD"],
+ [7,1,"Strength of Materials (Part 2)","Series, Missing Numbers","Science - Physics","Bending stress (flexure);Shear stress distribution;Torsion of shafts;Slope & deflection;Columns & struts (Euler, Rankine);Strain energy;Thin & thick cylinders"],
+ [8,1,"REVISION + Mini-Test (W5-7)","Mixed set","GA Revision","Revise Estimating + SOM;Re-solve wrong PYQs;First 50Q mini-test;Update formula & error notebooks"],
+ [9,2,"Concrete Technology","Mixed","Science - Chemistry","Properties of concrete;Workability tests (slump, compaction);Water-cement ratio;Mix design (IS 10262);Curing;Admixtures;Grades;NDT;Durability"],
+ [10,2,"RCC Design","Mixed","Science - Biology","WSM vs LSM;Limit state of collapse (flexure, shear, bond);Singly/doubly reinforced beams;T-beams;One-way & two-way slabs;Columns;Footings;Development length;IS 456"],
+ [11,2,"Theory of Structures","Mixed","Economics basics","Determinacy/indeterminacy;Trusses (joints & sections);Deflection (unit load, moment-area);Moment distribution;Slope-deflection;Influence lines;Arches & cables"],
+ [12,2,"REVISION + Mini-Test (W9-11)","Mixed","GA Revision","Revise Concrete + RCC + Theory of Structures;Re-solve wrong PYQs;50Q mini-test;Update notebooks"],
+ [13,2,"Fluid Mechanics / Hydraulics (Part 1)","Mixed","Current Affairs","Fluid properties;Pressure & manometry;Hydrostatic forces;Buoyancy & floatation;Kinematics of flow;Continuity;Bernoulli's theorem"],
+ [14,2,"Hydraulics (Part 2)","Mixed","Current Affairs","Flow measurement (venturi, orifice, notches);Pipe flow (losses, HGL & TEL);Laminar & turbulent flow;Open channel flow;Boundary layer;Pumps;Turbines (Pelton, Francis, Kaplan)"],
+ [15,2,"Soil Mechanics","Mixed","Static GK (books/awards)","Index properties & phase relations;Soil classification;Permeability & seepage;Effective stress;Compaction & consolidation;Shear strength;Bearing capacity;Earth pressure;Foundations & piles"],
+ [16,2,"REVISION + Mini-Test (W13-15)","Mixed","GA Revision","Revise Hydraulics + Soil Mechanics;Re-solve wrong PYQs;50Q mini-test;Update notebooks"],
+ [17,3,"Irrigation Engineering","Mixed","Current Affairs","Methods of irrigation;Duty, delta, base period;Hydrology (rainfall, runoff, hydrograph);Canal design;Headworks;Weirs & barrages;Dams;Spillways;Cross-drainage works"],
+ [18,3,"Transportation / Highway Engg","Mixed","Static GK","Highway alignment;Geometric design (camber, gradient, superelevation, sight distance);Flexible & rigid pavements;Pavement materials & tests;Traffic engineering;Maintenance;Railway & bridge basics"],
+ [19,3,"Environmental Engg + Steel","Mixed","GA Revision","Water demand & quality;Treatment (sedimentation, filtration, disinfection);Distribution;Sewerage & sewage treatment;Solid waste;Air & noise pollution;STEEL: connections, tension/compression members, beams"],
+ [20,4,"PYQ Round 2 (BM->SOM) + 1 Mock","Full sets","Rapid GA revision","Re-solve full PYQ book: Building Materials to RCC;1 full-length mock + deep analysis"],
+ [21,4,"PYQ Round 2 (Hyd->Env) + 2 Mocks","Full sets","CA consolidation","Re-solve full PYQ book: Hydraulics to Steel;2 full mocks;log every mistake"],
+ [22,4,"AE Bank blitz + Weak areas + Mocks","Speed drills","GA weak areas","Youth AE question bank on weakest 4-5 subjects;2-3 full mocks;time management & accuracy"],
+ [23,4,"Mock intensive (alternate days)","Speed drills","Final GA + CA","Full mock every alternate day (real timing);daily revision of formula + error notebooks;final current affairs"],
+ [24,4,"FINAL REVISION (no new material)","Light practice","Formula+Error notebook","ONLY formula notebook, error notebook, GA notes & PYQ highlights;light mocks;rest well before exam day"]
+];
+
+const SYLLABUS = [
+ ["Building Materials & Construction","Stones, Bricks, Cement, Lime, Timber, Mortar, Paints, Tiles, Glass, Plastics, Bitumen | Foundations, Masonry & bonds, Walls, Floors, Roofs, Doors/Windows, Stairs, Plastering, Damp proofing, Formwork, Scaffolding"],
+ ["Surveying","Principles; Chain, Compass, Leveling (HI & Rise-Fall); Theodolite & traversing; Tacheometry; Curves; Contouring; Plane table; Errors; Modern instruments (EDM, Total Station, GPS)"],
+ ["Estimating, Costing & Valuation","Units; Estimation methods (centre-line, long-short wall); Types of estimate; Rate analysis; Specifications; Bar bending schedule; Valuation & depreciation"],
+ ["Strength of Materials","Stress & strain; Elastic constants; Principal stress & Mohr's circle; SFD & BMD; Bending & shear stress; Torsion; Slope & deflection; Columns & struts; Cylinders; Strain energy"],
+ ["Concrete Technology","Properties; Workability tests; Water-cement ratio; Mix design (IS 10262); Curing; Admixtures; Grades; NDT; Durability"],
+ ["RCC Design","WSM vs LSM; Limit states; Singly/doubly reinforced beams; T-beams; Slabs; Columns; Footings; Development length; IS 456"],
+ ["Theory of Structures","Determinacy/indeterminacy; Trusses; Deflection methods; Moment distribution; Slope-deflection; Influence lines; Arches & cables"],
+ ["Steel Structures","Riveted/bolted/welded connections; Tension members; Compression members; Beams; Plastic analysis basics"],
+ ["Fluid Mechanics / Hydraulics","Fluid properties; Pressure & manometry; Hydrostatic forces; Buoyancy; Continuity & Bernoulli; Flow measurement; Pipe flow; Open channel flow; Boundary layer; Pumps & turbines"],
+ ["Soil Mechanics / Geotech","Index properties; Classification; Permeability & seepage; Effective stress; Compaction & consolidation; Shear strength; Bearing capacity; Earth pressure; Foundations; Piles"],
+ ["Irrigation Engineering","Irrigation methods; Duty & delta; Hydrology; Canal design; Headworks; Weirs & barrages; Dams; Spillways; Cross-drainage works"],
+ ["Transportation Engineering","Highway alignment; Geometric design; Flexible & rigid pavements; Materials & tests; Traffic engineering; Maintenance; Railway & bridge basics"],
+ ["Environmental Engineering","Water demand & quality; Treatment (sedimentation, filtration, disinfection); Distribution; Sewerage & sewage treatment; Solid waste; Air & noise pollution"]
+];
+
+const QUOTES = [
+ "Sometimes you gotta run before you can walk.",
+ "I am Iron Man.",
+ "Genius, billionaire, playboy, philanthropist... and now, topper.",
+ "Part of the journey is the end. But the exam isn't the end — it's the launch.",
+ "I shouldn't be alive, unless it was for a reason. Your reason: AIR 1.",
+ "If you're nothing without the suit, then you shouldn't have it. Build the habit, not just the notes.",
+ "The best revision is the one you don't have to repeat. Learn it right the first time.",
+ "JARVIS, run the numbers. Then solve 50 more PYQs."
+];
+
+const PHASE_NAMES = {1:"Foundation",2:"Core Systems",3:"Advanced",4:"Endgame"};
+const RANKS = [
+ [0,"MARK I","Built in a cave with a box of scraps. Every legend starts rough — log your first ops."],
+ [10,"MARK III","Systems online. The merit list is officially on notice."],
+ [30,"MARK VII","Field tested. Momentum locked in — consistency is your real superpower."],
+ [60,"MARK XLII","Autonomous mode. Halfway suited up; reps on autopilot now."],
+ [100,"MARK L","Nanotech tier. Elite. Tough PYQs don't stand a chance."],
+ [140,"MARK LXXXV","Endgame protocol. AIR 1 material. And... you are Iron Man."]
+];
+
+/* ============ STATE ============ */
+const KEY="gotham_ssc_v1";
+let state=load();
+if(!state.journal)state.journal={};
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){return blank()}}
+function blank(){return {days:{},syllabus:{},mocks:[],journal:{}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+
+/* ============ HELPERS ============ */
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function dateFor(i){const d=new Date(START_DATE);d.setDate(d.getDate()+i);return d;}
+function keyFor(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fmt(d){return String(d.getDate()).padStart(2,"0")+"-"+MON[d.getMonth()]+"-"+d.getFullYear();}
+function fmtKey(k){const p=k.split("-");return p[2]+"-"+MON[(+p[1])-1]+"-"+p[0];}
+function weekOf(i){return Math.floor(i/7)+1;}
+function dayState(k){if(!state.days[k])state.days[k]={workout:false,lecture:false,pyq:0,reasoning:false,ga:false,revision:false,dayType:""};return state.days[k];}
+function dayComplete(s){let c=0;["workout","lecture","reasoning","ga","revision"].forEach(t=>{if(s[t])c++});if(s.pyq>0)c++;return c>=3;}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),1600);}
+function todayIndex(){const now=new Date();now.setHours(0,0,0,0);return Math.round((now-START_DATE)/86400000);}
+function curDayIdx(){return Math.max(0,Math.min(todayIndex(),TOTAL_DAYS-1));}
+
+let firstDash=true, prevStreak=null;
+function animateCount(el,to,suffix){to=+to||0;const from=parseInt(el.textContent)||0;const st=performance.now(),dur=900;
+  (function step(t){const p=Math.min(1,(t-st)/dur);const v=Math.round(from+(to-from)*(1-Math.pow(1-p,3)));
+    el.textContent=v+(suffix||"");if(p<1)requestAnimationFrame(step);})(st);}
+function setStat(id,to,suffix){const el=document.getElementById(id);if(firstDash)animateCount(el,to,suffix);else el.textContent=(+to||0)+(suffix||"");}
+function updateStreakPill(streak){
+  const pill=document.getElementById("streakPill"),num=document.getElementById("hStreak"),core=pill.querySelector(".reactor");
+  if(firstDash)animateCount(num,streak);else num.textContent=streak;
+  const hot=streak>0;pill.classList.toggle("hot",hot);core.classList.toggle("cold",!hot);
+  if(prevStreak!==null&&streak>prevStreak){pill.classList.remove("pop");void pill.offsetWidth;pill.classList.add("pop");}
+  prevStreak=streak;
+}
+
+/* ============ DASHBOARD ============ */
+function renderDash(){
+  let done=0,pyq=0;
+  for(let i=0;i<TOTAL_DAYS;i++){const s=state.days[keyFor(dateFor(i))];if(s){if(dayComplete(s))done++;pyq+=(+s.pyq||0);}}
+  setStat("ringpct",Math.round(done/TOTAL_DAYS*100),"%");
+  document.getElementById("ringfg").style.strokeDashoffset=(2*Math.PI*88)*(1-done/TOTAL_DAYS);
+  setStat("sDays",done);document.getElementById("sDaysSub").textContent="of "+TOTAL_DAYS;setStat("sPyq",pyq);
+  let streak=0;const ti=Math.min(todayIndex(),TOTAL_DAYS-1);
+  for(let i=ti;i>=0;i--){const s=state.days[keyFor(dateFor(i))];if(s&&dayComplete(s))streak++;else break;}
+  setStat("sStreak",streak);updateStreakPill(streak);firstDash=false;
+  if(state.mocks.length){let a=0;state.mocks.forEach(m=>{a+=m.att>0?m.corr/m.att*100:0;});
+    document.getElementById("sAcc").textContent=Math.round(a/state.mocks.length)+"%";document.getElementById("sMock").textContent=state.mocks.length+" sims";}
+  else{document.getElementById("sAcc").textContent="--";document.getElementById("sMock").textContent="0 sims";}
+  let rank=RANKS[0];for(const r of RANKS){if(done>=r[0])rank=r;}
+  const idx=RANKS.indexOf(rank),next=RANKS[idx+1];
+  document.getElementById("rankBadge").textContent=rank[1];document.getElementById("rankDesc").textContent=rank[2];
+  if(next){document.getElementById("rankBar").style.width=Math.min(100,(done-rank[0])/(next[0]-rank[0])*100)+"%";
+    document.getElementById("rankDesc").textContent+=" ("+(next[0]-done)+" more ops to "+next[1]+")";}
+  else document.getElementById("rankBar").style.width="100%";
+  let ti2=todayIndex();const tc=document.getElementById("todayCard");
+  if(ti2<0){const days=-ti2;tc.innerHTML='<h3>Protocol launches in '+days+' day'+(days>1?'s':'')+'</h3><p style="color:var(--muted);font-weight:400;margin-top:6px">Mission start: '+fmt(START_DATE)+'. Suit up, Mr. Stark. Week 1 target: <b style="color:var(--gold)">'+WEEKS[0][2]+'</b>.</p>';return;}
+  if(ti2>TOTAL_DAYS-1)ti2=TOTAL_DAYS-1;
+  const d=dateFor(ti2),k=keyFor(d),w=WEEKS[weekOf(ti2)-1],s=dayState(k);
+  tc.innerHTML='<h3>Today&rsquo;s Mission Briefing &mdash; '+fmt(d)+' ('+WD[d.getDay()]+')</h3>'+
+    '<div style="margin:8px 0"><span class="chip p'+w[1]+'">'+PHASE_NAMES[w[1]]+'</span><span class="chip" style="background:#26100e;color:var(--muted);border:1px solid #3c1a14">Week '+w[0]+'</span></div>'+
+    '<div style="font-size:20px;color:#fff;font-weight:700">'+w[2]+'</div>'+
+    '<ul class="subtopics">'+w[5].split(";").map(x=>'<li>'+x+'</li>').join("")+'</ul>'+
+    '<div style="margin-top:8px;color:var(--muted);font-size:13px"><b style="color:#eeddc7">Reasoning:</b> '+w[3]+' &nbsp; | &nbsp; <b style="color:#eeddc7">GA:</b> '+w[4]+'</div>'+
+    dayTasksHTML(k,s)+'<div style="margin-top:12px"><button class="btn ghost" onclick="go(\'daily\')">Open Daily Ops Log</button></div>';
+  bindTasks(tc,k);
+}
+
+/* ============ TASK WIDGET ============ */
+function dayTasksHTML(k,s){
+  const T=[["workout","Workout"],["lecture","Lecture"],["reasoning","Reasoning 50Q"],["ga","GA / CA"],["revision","Revision"]];
+  let h='<div class="tasks" data-k="'+k+'">';
+  T.forEach(t=>{h+='<span class="task '+(s[t[0]]?'on':'')+'" data-t="'+t[0]+'">'+t[1]+'</span>';});
+  h+='<span class="pyqbox">PYQs <input type="number" min="0" data-t="pyq" value="'+(s.pyq||"")+'"></span>';
+  h+='<select class="daytype-sel" data-t="dayType"><option value="">Day type</option>'+["Office","WFH","Weekend"].map(o=>'<option '+(s.dayType===o?'selected':'')+'>'+o+'</option>').join("")+'</select></div>';
+  return h;
+}
+function bindTasks(scope,k){
+  const box=scope.querySelector('.tasks[data-k="'+k+'"]');if(!box)return;
+  box.querySelectorAll('.task').forEach(el=>el.onclick=()=>{const s=dayState(k);s[el.dataset.t]=!s[el.dataset.t];el.classList.toggle('on');save();refreshLight();});
+  const pyq=box.querySelector('input[data-t="pyq"]');if(pyq)pyq.onchange=()=>{dayState(k).pyq=+pyq.value||0;save();refreshLight();};
+  const dt=box.querySelector('select[data-t="dayType"]');if(dt)dt.onchange=()=>{dayState(k).dayType=dt.value;save();};
+}
+function refreshLight(){if(document.getElementById("dash").classList.contains("active"))renderDash();}
+
+/* ============ DAILY ============ */
+function renderWeekSelect(){
+  const sel=document.getElementById("weekSel");sel.innerHTML="";
+  for(let w=1;w<=24;w++){const o=document.createElement("option");o.value=w;o.textContent="Week "+w+" — "+WEEKS[w-1][2];sel.appendChild(o);}
+  sel.value=weekOf(curDayIdx());sel.onchange=()=>renderDays(+sel.value);renderDays(+sel.value);
+}
+function renderDays(w){
+  const list=document.getElementById("dayList");list.innerHTML="";const wk=WEEKS[w-1];const ti=todayIndex();
+  for(let d=0;d<7;d++){
+    const i=(w-1)*7+d,dt=dateFor(i),k=keyFor(dt),s=dayState(k),wknd=dt.getDay()===0||dt.getDay()===6,isToday=i===ti,sun=dt.getDay()===0;
+    const div=document.createElement("div");div.className="day"+(isToday?" today":"")+(wknd?" weekend":"");
+    div.innerHTML='<div class="dhead"><div><div class="ddate">'+fmt(dt)+' &middot; '+WD[dt.getDay()]+(isToday?' <span style="color:var(--gold);font-size:13px">&larr; TODAY</span>':'')+'</div>'+
+      '<div class="dsub">'+wk[2]+(sun?' &middot; <span style="color:#ff6a70">Weekly Revision + Sim</span>':'')+'</div></div><span class="chip p'+wk[1]+'">'+PHASE_NAMES[wk[1]]+'</span></div>'+
+      dayTasksHTML(k,s)+'<div class="miniprog"><span style="width:'+dayPct(s)+'%"></span></div>';
+    list.appendChild(div);bindTasks(div,k);
+  }
+}
+function dayPct(s){let c=0;["workout","lecture","reasoning","ga","revision"].forEach(t=>{if(s[t])c++});if(s.pyq>0)c++;return Math.round(c/6*100);}
+
+/* ============ JOURNAL ============ */
+let jSelKey=null, jRating=0;
+function todayKeyReal(){const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");}
+function renderJournal(){
+  const di=document.getElementById("jDate");
+  if(!di.value)di.value=todayKeyReal();
+  jSelKey=di.value;
+  loadJournalEntry();
+  renderJournalList();
+  di.onchange=()=>{jSelKey=di.value;loadJournalEntry();};
+  document.querySelectorAll("#jStars span").forEach(sp=>sp.onclick=()=>{jRating=+sp.dataset.r;paintStars();});
+  document.getElementById("jSave").onclick=saveJournal;
+}
+function paintStars(){document.querySelectorAll("#jStars span").forEach(sp=>sp.classList.toggle("on",+sp.dataset.r<=jRating));}
+function loadJournalEntry(){
+  const e=state.journal[jSelKey];
+  document.getElementById("jText").value=e?e.text:"";
+  jRating=e?(e.rating||0):0;paintStars();
+}
+function saveJournal(){
+  const txt=document.getElementById("jText").value.trim();
+  if(!txt&&!jRating){toast("Write something first, sir");return;}
+  state.journal[jSelKey]={text:txt,rating:jRating,ts:Date.now()};save();renderJournalList();
+  const sv=document.getElementById("jSaved");sv.style.opacity=1;setTimeout(()=>sv.style.opacity=0,1500);
+  toast("Journal entry saved");
+}
+function renderJournalList(){
+  const list=document.getElementById("journalList");list.innerHTML="";
+  const keys=Object.keys(state.journal).filter(k=>state.journal[k]&&(state.journal[k].text||state.journal[k].rating)).sort().reverse();
+  if(!keys.length){list.innerHTML='<div style="color:var(--muted);font-style:italic">No entries yet. End today with a reflection, sir — it compounds like interest.</div>';return;}
+  keys.forEach(k=>{
+    const e=state.journal[k];const stars="\u2605".repeat(e.rating||0)+"\u2606".repeat(5-(e.rating||0));
+    const div=document.createElement("div");div.className="jentry";
+    div.innerHTML='<div class="jd"><span>'+fmtKey(k)+'</span><span class="jstars">'+(e.rating?stars:'')+'</span></div>'+
+      '<div class="jtxt">'+(e.text?e.text.replace(/</g,"&lt;"):"<i style=\"color:var(--muted)\">(rating only)</i>")+'</div>'+
+      '<div style="margin-top:8px"><span class="jdel" data-k="'+k+'">delete</span></div>';
+    list.appendChild(div);
+  });
+  list.querySelectorAll(".jdel").forEach(el=>el.onclick=()=>{if(confirm("Delete this entry?")){delete state.journal[el.dataset.k];save();renderJournalList();if(el.dataset.k===jSelKey)loadJournalEntry();}});
+}
+
+/* ============ TIMELINE / SYLLABUS / MOCKS ============ */
+function renderTimeline(){
+  const list=document.getElementById("weekList");list.innerHTML="";
+  WEEKS.forEach(w=>{const row=document.createElement("div");row.className="week-row";
+    row.innerHTML='<div class="week-head"><div class="wnum">W'+w[0]+'</div><div class="wtopic">'+w[2]+'</div><span class="chip p'+w[1]+'">'+PHASE_NAMES[w[1]]+'</span></div>'+
+      '<div class="week-body"><ul class="subtopics">'+w[5].split(";").map(x=>'<li>'+x+'</li>').join("")+'</ul>'+
+      '<div class="kv" style="margin-top:10px"><b>Reasoning:</b> '+w[3]+'</div><div class="kv"><b>General Awareness:</b> '+w[4]+'</div></div>';
+    row.querySelector(".week-head").onclick=()=>row.querySelector(".week-body").classList.toggle("open");list.appendChild(row);});
+}
+function renderSyllabus(){
+  const list=document.getElementById("subjList");list.innerHTML="";
+  SYLLABUS.forEach((sj,i)=>{const st=state.syllabus[i]||"Not Started";const div=document.createElement("div");div.className="subj";
+    div.innerHTML='<div class="idx">'+String(i+1).padStart(2,"0")+'</div><div class="body"><div class="name">'+sj[0]+'</div><div class="topics">'+sj[1]+'</div></div>'+
+      '<select data-i="'+i+'"><option>Not Started</option><option>In Progress</option><option>Done</option></select>';
+    const sel=div.querySelector("select");sel.value=st;sel.onchange=()=>{state.syllabus[i]=sel.value;save();};list.appendChild(div);});
+}
+function renderMocks(){
+  const tb=document.querySelector("#mockTable tbody");tb.innerHTML="";
+  state.mocks.forEach((m,i)=>{const score=(m.corr-m.wrong*0.25).toFixed(2);const acc=m.att>0?(m.corr/m.att*100).toFixed(1):"--";
+    const tr=document.createElement("tr");
+    tr.innerHTML='<td>'+m.date+'</td><td>'+m.paper+'</td><td>'+m.total+'</td><td>'+m.att+'</td><td style="color:var(--green)">'+m.corr+'</td><td style="color:#ff6a70">'+m.wrong+'</td><td style="color:var(--gold);font-weight:700">'+score+'</td><td>'+acc+'</td><td class="weak">'+(m.weak||"")+'</td><td><span class="reset" data-i="'+i+'">del</span></td>';
+    tb.appendChild(tr);});
+  tb.querySelectorAll(".reset").forEach(el=>el.onclick=()=>{state.mocks.splice(+el.dataset.i,1);save();renderMocks();refreshLight();});
+}
+document.getElementById("addMock").onclick=()=>{
+  const g=id=>document.getElementById(id);
+  const m={date:g("mDate").value||fmt(new Date()),paper:g("mPaper").value,total:+g("mTotal").value||0,att:+g("mAtt").value||0,corr:+g("mCorr").value||0,wrong:+g("mWrong").value||0,weak:g("mWeak").value};
+  if(!m.att){toast("Enter attempted count");return;}
+  state.mocks.push(m);save();renderMocks();["mDate","mTotal","mAtt","mCorr","mWrong","mWeak"].forEach(x=>g(x).value="");toast("Simulation logged, Mr. Stark");
+};
+
+/* ============ NAV ============ */
+function go(v){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===v));
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id===v));
+  if(v==="dash")renderDash();if(v==="daily")renderWeekSelect();if(v==="journal")renderJournal();
+  if(v==="timeline")renderTimeline();if(v==="syllabus")renderSyllabus();if(v==="mocks")renderMocks();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>go(t.dataset.view));
+document.getElementById("resetBtn").onclick=()=>{if(confirm("Wipe all progress? This cannot be undone.")){state=blank();save();go("dash");toast("Systems reset");}};
+
+/* ---- BACKUP: export / import (move data across devices) ---- */
+function exportData(){
+  try{
+    const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);const a=document.createElement("a");
+    const d=new Date(),stamp=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    a.href=url;a.download="stark-protocol-backup-"+stamp+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+    toast("Backup exported, sir");
+  }catch(e){toast("Export failed");}
+}
+function importData(file){
+  const r=new FileReader();
+  r.onload=()=>{try{const obj=JSON.parse(r.result);
+    if(!obj||typeof obj!=="object"||(!obj.days&&!obj.journal&&!obj.mocks&&!obj.syllabus)){toast("That doesn't look like a valid backup");return;}
+    if(!confirm("Restore this backup? It will REPLACE the data currently on this device.")){return;}
+    state=Object.assign(blank(),obj);if(!state.journal)state.journal={};
+    save();firstDash=true;go("dash");toast("Backup restored \u2014 welcome back, sir");
+  }catch(e){toast("Could not read that file");}};
+  r.readAsText(file);
+}
+document.getElementById("exportBtn").onclick=exportData;
+document.getElementById("importBtn").onclick=()=>document.getElementById("importFile").click();
+document.getElementById("importFile").onchange=(e)=>{const f=e.target.files[0];if(f)importData(f);e.target.value="";};
+
+/* ============ J.A.R.V.I.S. ============ */
+function getStats(){
+  let done=0,pyq=0;for(let i=0;i<TOTAL_DAYS;i++){const s=state.days[keyFor(dateFor(i))];if(s){if(dayComplete(s))done++;pyq+=(+s.pyq||0);}}
+  let streak=0;const ti=Math.min(todayIndex(),TOTAL_DAYS-1);for(let i=ti;i>=0;i--){const s=state.days[keyFor(dateFor(i))];if(s&&dayComplete(s))streak++;else break;}
+  let rank=RANKS[0];for(const r of RANKS){if(done>=r[0])rank=r;}const next=RANKS[RANKS.indexOf(rank)+1];
+  let acc="--";if(state.mocks.length){let a=0;state.mocks.forEach(m=>{a+=m.att>0?m.corr/m.att*100:0;});acc=Math.round(a/state.mocks.length)+"%";}
+  return {done,pyq,streak,rank,next,acc,pct:Math.round(done/TOTAL_DAYS*100)};
+}
+function applyRefresh(){renderDash();if(document.getElementById("daily").classList.contains("active"))renderDays(+document.getElementById("weekSel").value);}
+function jarvisSetTask(task,label){const i=curDayIdx(),k=keyFor(dateFor(i));dayState(k)[task]=true;save();applyRefresh();const st=getStats();
+  return "Affirmative. "+label+" logged for "+fmt(dateFor(i))+".\nPower streak: "+st.streak+" day"+(st.streak===1?"":"s")+" \u2014 keep the reactor running.";}
+function jarvisSetPyq(n){const i=curDayIdx(),k=keyFor(dateFor(i));dayState(k).pyq=n;save();applyRefresh();return n+" PYQs neutralized and logged for "+fmt(dateFor(i))+". Precision noted, sir.";}
+function weekText(n){if(n<1||n>24)return "I only have blueprints for weeks 1 through 24, sir.";const w=WEEKS[n-1];
+  return "WEEK "+n+" \u2014 "+PHASE_NAMES[w[1]].toUpperCase()+"\nSubject: "+w[2]+"\n\nCover:\n\u2022 "+w[5].split(";").join("\n\u2022 ")+"\n\nReasoning: "+w[3]+"\nGA: "+w[4];}
+function jarvisReply(raw){
+  const q=raw.toLowerCase().trim();const st=getStats();
+  if(!q)return "I'm listening, sir.";
+  if(/^(hi|hello|hey|yo|jarvis|good (morning|evening|afternoon))/.test(q))return "Good to see you, sir. Systems online, Civil syllabus loaded. Shall I pull up today's briefing? (type 'today')";
+  if(/help|what can you|commands/.test(q))return "At your service. Try:\n\u2022 'status' \u2014 progress report\n\u2022 'today' \u2014 study briefing\n\u2022 'week 9' \u2014 any week's plan\n\u2022 'streak' \u2014 your power streak\n\u2022 'syllabus' \u2014 subjects cleared\n\u2022 'mocks' \u2014 simulation stats\n\u2022 'journal' \u2014 end-of-day log\n\u2022 'mark lecture/workout/reasoning/ga/revision done'\n\u2022 'log 40 pyqs'\n\u2022 'motivate me'";
+  const wm=q.match(/week\s*(\d+)/);if(wm)return weekText(+wm[1]);
+  if(/journal|diary|reflect|debrief/.test(q)){go("journal");return "Opening your Field Journal, sir. End every day with a reflection \u2014 what you conquered, what was tough, and tomorrow's plan. It compounds.";}
+  if(/status|report|progress|how am i|stats|overview/.test(q)){let s="SYSTEMS REPORT\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nRank: "+st.rank[1]+"\nOps completed: "+st.done+"/"+TOTAL_DAYS+" ("+st.pct+"%)\nPower streak: "+st.streak+" days\nPYQs neutralized: "+st.pyq+"\nSim accuracy: "+st.acc;if(st.next)s+="\n\nNext upgrade: "+(st.next[0]-st.done)+" more ops to "+st.next[1]+".";return s;}
+  if(/streak/.test(q)){if(st.streak===0)return "Power streak is at zero, sir. Complete at least 3 tasks today to ignite the reactor.";return "Current power streak: "+st.streak+" consecutive day"+(st.streak===1?"":"s")+". Don't break the chain.";}
+  if(/syllab|schematic|subject/.test(q)){let done=0,prog=[];SYLLABUS.forEach((s,i)=>{const v=state.syllabus[i]||"Not Started";if(v==="Done")done++;else if(v==="In Progress")prog.push(s[0]);});let r="SCHEMATICS: "+done+"/"+SYLLABUS.length+" systems cleared.";if(prog.length)r+="\nIn progress: "+prog.join(", ")+".";return r;}
+  if(/mock|combat|sim|accuracy/.test(q)){if(!state.mocks.length)return "No simulations logged yet, sir. Run your first mock in the Combat Sim tab.";const last=state.mocks[state.mocks.length-1];const acc=last.att>0?(last.corr/last.att*100).toFixed(1):"--";return "Combat log: "+state.mocks.length+" simulation"+(state.mocks.length===1?"":"s")+".\nAverage accuracy: "+st.acc+"\nLast sim ("+last.date+"): "+last.corr+"/"+last.att+", "+acc+"%.";}
+  if(/motivat|inspire|quote|tired|give up|can'?t do|demotivat|lazy|bored/.test(q))return QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  if(/backup|export/.test(q)){exportData();return "Exporting your backup now, sir. Save that file to Google Drive, email or WhatsApp \u2014 then 'Import Backup' on your other device to restore everything.";}
+  if(/import|restore|other device|another device|transfer|sync|move.*(data|log)/.test(q))return "To use the app on another device with all logs, sir:\n1. Tap 'Export Backup' at the bottom here.\n2. Send that file to your other device (Drive/email/WhatsApp).\n3. Open the app there and tap 'Import Backup'.\nAll days, journal, mocks and syllabus carry over. Repeat whenever you want them back in sync.";
+  const pm=q.match(/(\d+)\s*(pyq|question|q\b)/);if(pm&&/(log|solved|did|done|complete|add)/.test(q))return jarvisSetPyq(+pm[1]);
+  if(/pyq|question/.test(q)&&/(log|solved|did|done|complete)/.test(q)){const n=q.match(/(\d+)/);if(n)return jarvisSetPyq(+n[1]);}
+  if(/(workout|gym|exercise|training)/.test(q)&&/(done|complete|log|finish|mark)/.test(q))return jarvisSetTask("workout","Workout");
+  if(/lecture|class|watched/.test(q)&&/(done|complete|log|finish|mark|watched)/.test(q))return jarvisSetTask("lecture","Lecture");
+  if(/reasoning/.test(q)&&/(done|complete|log|finish|mark)/.test(q))return jarvisSetTask("reasoning","Reasoning 50Q");
+  if(/(ga|general awareness|current affair|gk)/.test(q)&&/(done|complete|log|finish|mark)/.test(q))return jarvisSetTask("ga","GA / Current Affairs");
+  if(/revis/.test(q)&&/(done|complete|log|finish|mark)/.test(q))return jarvisSetTask("revision","Revision");
+  if(/(today|tonight|brief|study|plan|topic|what should i|what do i)/.test(q)){const ti=todayIndex();
+    if(ti<0)return "Protocol launches "+fmt(START_DATE)+", sir ("+(-ti)+" day"+((-ti)>1?"s":"")+" to go).\nWeek 1 target: "+WEEKS[0][2]+".";
+    const i=curDayIdx(),d=dateFor(i),w=WEEKS[weekOf(i)-1];
+    return "TODAY \u2014 "+fmt(d)+" ("+WD[d.getDay()]+")\nWeek "+w[0]+" \u2022 "+PHASE_NAMES[w[1]]+"\nSubject: "+w[2]+"\n\nCover:\n\u2022 "+w[5].split(";").join("\n\u2022 ")+"\n\nReasoning: "+w[3]+"\nGA: "+w[4]+"\n\nSay 'mark lecture done' when you finish.";}
+  return "I didn't quite catch that, sir. Try 'help', or ask for 'status', 'today', or 'motivate me'.";
+}
+
+/* voice */
+let voiceOn=localStorage.getItem("jarvis_voice")==="1",voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices();}catch(e){}}
+if('speechSynthesis' in window){loadVoices();try{speechSynthesis.onvoiceschanged=loadVoices;}catch(e){}}
+function pickVoice(){if(!voices.length)loadVoices();const pref=["Daniel","Google UK English Male","Microsoft George","Microsoft Ryan","Arthur","UK English Male"];for(const p of pref){const v=voices.find(v=>v.name&&v.name.includes(p));if(v)return v;}return voices.find(v=>/en-GB/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang))||voices[0];}
+function speak(t){if(!voiceOn||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const clean=t.replace(/[\u2022\u2500\u2605\u2606\u201C\u201D]/g," ").replace(/\n+/g,". ").replace(/\s+/g," ").trim();const u=new SpeechSynthesisUtterance(clean);const v=pickVoice();if(v)u.voice=v;u.rate=1;u.pitch=.9;speechSynthesis.speak(u);}catch(e){}}
+function updateVoiceBtn(){const b=document.getElementById("jarvisVoice");b.textContent="VOICE "+(voiceOn?"ON":"OFF");b.classList.toggle("on",voiceOn);}
+document.getElementById("jarvisVoice").onclick=()=>{voiceOn=!voiceOn;localStorage.setItem("jarvis_voice",voiceOn?"1":"0");updateVoiceBtn();if(voiceOn)speak("Voice interface online, sir.");else if('speechSynthesis' in window){try{speechSynthesis.cancel();}catch(e){}}};
+updateVoiceBtn();
+
+const jLog=document.getElementById("jarvisLog");
+function jAppendUser(t){const d=document.createElement("div");d.className="msg u";d.textContent=t;jLog.appendChild(d);jLog.scrollTop=jLog.scrollHeight;}
+function jAppendJarvis(t){const d=document.createElement("div");d.className="msg j";jLog.appendChild(d);let i=0;(function type(){d.textContent=t.slice(0,i);jLog.scrollTop=jLog.scrollHeight;if(i++<t.length)setTimeout(type,8);})();speak(t);}
+function jSend(t){const v=(t||document.getElementById("jarvisInput").value).trim();if(!v)return;jAppendUser(v);document.getElementById("jarvisInput").value="";const reply=jarvisReply(v);setTimeout(()=>jAppendJarvis(reply),260);}
+let jGreeted=false;
+function openJarvis(){document.getElementById("jarvisPanel").classList.add("open");dismissNudge();if(!jGreeted){jGreeted=true;const st=getStats();jAppendJarvis("J.A.R.V.I.S. online. Welcome back, sir.\nRank: "+st.rank[1]+" \u2022 Streak: "+st.streak+" days.\nHow can I assist? (type 'help')");}setTimeout(()=>document.getElementById("jarvisInput").focus(),200);}
+document.getElementById("jarvisFab").onclick=()=>{const p=document.getElementById("jarvisPanel");p.classList.contains("open")?p.classList.remove("open"):openJarvis();};
+document.getElementById("jarvisClose").onclick=()=>document.getElementById("jarvisPanel").classList.remove("open");
+document.getElementById("jarvisSend").onclick=()=>jSend();
+document.getElementById("jarvisInput").addEventListener("keydown",e=>{if(e.key==="Enter")jSend();});
+document.querySelectorAll(".jchip").forEach(c=>c.onclick=()=>jSend(c.dataset.q));
+
+/* nudges */
+function getNudge(){
+  const st=getStats(),ti=todayIndex(),hour=new Date().getHours();
+  if(ti<0)return (ti===-1)?"Mission launches tomorrow, sir. Prep your resources and rest well tonight.":"Protocol launches in "+(-ti)+" days. Stay ready \u2014 Week 1 opens with Building Materials.";
+  const i=curDayIdx(),s=state.days[keyFor(dateFor(i))]||{},w=WEEKS[weekOf(i)-1];
+  const journaledToday=!!(state.journal[todayKeyReal()]&&state.journal[todayKeyReal()].text);
+  if(dayComplete(s)){if(!journaledToday&&hour>=20)return "Ops complete, sir \u2014 outstanding. One last thing: log tonight's reflection in the Journal before you rest.";return "Today's ops are logged, sir. Outstanding work \u2014 recover and reload for tomorrow.";}
+  if(st.streak>0)return "Sir, your "+st.streak+"-day power streak is on the line. Tonight's target: "+w[2]+". Don't break the chain.";
+  if(hour>=19)return "It's getting late, sir. No ops logged yet. Even 90 focused minutes on "+w[2]+" keeps the momentum alive.";
+  if(hour>=12)return "Ready when you are, sir. Tonight's mission: "+w[2]+". Say 'today' for the full briefing.";
+  return "Morning, sir. After your 7 AM workout, today's focus is "+w[2]+". I'll be standing by.";
+}
+function showNudge(text){if(document.getElementById("jarvisPanel").classList.contains("open"))return;const n=document.getElementById("jarvisNudge");const t=text||getNudge();document.getElementById("nudgeText").textContent=t;n.classList.add("show");document.getElementById("jarvisFab").classList.add("alert");speak(t);}
+function dismissNudge(){document.getElementById("jarvisNudge").classList.remove("show");document.getElementById("jarvisFab").classList.remove("alert");}
+document.getElementById("nudgeClose").onclick=(e)=>{e.stopPropagation();dismissNudge();};
+document.getElementById("jarvisNudge").onclick=()=>{dismissNudge();openJarvis();};
+setTimeout(()=>showNudge(),5200);
+setInterval(()=>{if(!document.getElementById("jarvisPanel").classList.contains("open"))showNudge();},40*60*1000);
+
+/* ============ HUD BACKGROUND ============ */
+const cv=document.getElementById("hud"),cx=cv.getContext("2d");let parts=[],ang=0;
+function sizeHud(){cv.width=innerWidth;cv.height=innerHeight;parts=[];for(let i=0;i<60;i++)parts.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.6+.4,s:.15+Math.random()*.5});}
+function reticle(x,y,r,a){cx.save();cx.translate(x,y);cx.rotate(a);cx.strokeStyle="rgba(244,180,0,0.14)";cx.lineWidth=1.4;cx.setLineDash([10,16]);cx.beginPath();cx.arc(0,0,r,0,7);cx.stroke();cx.restore();}
+function hud(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle="rgba(244,180,0,0.45)";parts.forEach(p=>{cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();p.y-=p.s;if(p.y<0){p.y=cv.height;p.x=Math.random()*cv.width;}});ang+=0.004;const rx=cv.width-150,ry=150;reticle(rx,ry,120,ang);reticle(rx,ry,88,-ang*1.6);reticle(rx,ry,54,ang*2.2);requestAnimationFrame(hud);}
+addEventListener("resize",sizeHud);sizeHud();hud();
+
+/* ============ INIT ============ */
+document.getElementById("quote").textContent='\u201C'+QUOTES[Math.floor(Math.random()*QUOTES.length)]+'\u201D';
+setTimeout(renderDash,2600);
+setTimeout(()=>document.getElementById("intro").classList.add("done"),3900);
+</script>
+</body>
+</html>
